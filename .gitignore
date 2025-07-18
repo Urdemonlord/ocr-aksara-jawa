@@ -1,0 +1,79 @@
+# Python-related files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# Distribution / packaging
+*.manifest
+*.spec
+.Python
+
+# Log files
+*.log
+logs/
+
+# Model checkpoints and large files (except best model)
+*.pt
+!best_model.pt
+*.weights
+*.onnx
+*.mlmodel
+*.torchscript
+
+# YOLO specific
+runs/train/
+runs/detect/*
+!runs/detect/aksara_jawa3/
+
+# Training data
+*.cache
+!javanese_dataset/classes.txt
+!javanese_dataset/hanacaraka.yaml
+
+# IDE-specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS specific files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Build artifacts
+*.dll
+*.so
+*.dylib
+*.exe
+*.out
+*.app
