@@ -10,6 +10,8 @@ import logging
 from datetime import datetime
 import shutil
 
+from ocr_core import build_detections, character_sequence, translated_text
+
 # ===== SETUP LOGGING =====
 def setup_logging():
     """Setup logging configuration"""
@@ -117,26 +119,11 @@ class JavaneseOCRProcessor:
             
             # Get class names from the model
             class_names = result.names
-            
-            # Sort detections by x-coordinate for left-to-right reading
-            if len(boxes) > 0:
-                # Create a list of (box, conf, cls_id) tuples
-                detections = [(box, conf, cls_id) for box, conf, cls_id in zip(boxes, confs, cls_ids)]
-                
-                # Sort by x-coordinate (left to right)
-                detections.sort(key=lambda x: x[0][0])  # Sort by the left x-coordinate
-                
-                # Create detection information
-                for box, conf, cls_id in detections:
-                    x1, y1, x2, y2 = map(int, box)
-                    class_name = class_names[cls_id]
-                    
-                    detected_chars.append({
-                        'class_id': int(cls_id),
-                        'class_name': class_name,
-                        'confidence': float(conf),
-                        'box': [int(x1), int(y1), int(x2), int(y2)]
-                    })
+
+            # Sort detections by x-coordinate for left-to-right reading.
+            # The pure logic lives in ocr_core so it can be tested
+            # without ultralytics or model weights.
+            detected_chars = build_detections(boxes, confs, cls_ids, class_names)
         
         # Create visualization image with bounding boxes
         vis_image = self.create_visualization(processed_image, detected_chars)
@@ -208,16 +195,14 @@ class JavaneseOCRProcessor:
         """Process an image and return detections and visualization"""
         detections, vis_image = self.detect_characters(image, conf_threshold, iou_threshold)
         
-        # Extract character sequence
-        char_sequence = [det['class_name'] for det in detections]
-        
-        # Create translated text (from Javanese script to Latin)
-        translated_text = ' '.join(char_sequence)
-        
+        # Extract character sequence and translated text (Javanese
+        # script to Latin) via the pure helpers in ocr_core.
+        char_sequence = character_sequence(detections)
+
         return {
             'detections': detections,
             'character_sequence': char_sequence,
-            'translated_text': translated_text,
+            'translated_text': translated_text(detections),
             'visualization': vis_image
         }
 

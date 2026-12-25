@@ -1,0 +1,3 @@
+# Dependensi tes saja. Sengaja terpisah dari requirements_yolo.txt supaya
+# CI tidak memasang ultralytics, torch, dan gradio hanya untuk tes logika.
+pytest==8.3.4
