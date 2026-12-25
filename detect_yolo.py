@@ -10,7 +10,12 @@ import logging
 from datetime import datetime
 import shutil
 
-from ocr_core import build_detections, character_sequence, translated_text
+from ocr_core import (
+    build_detections,
+    character_sequence,
+    check_model_class_names,
+    translated_text,
+)
 
 # ===== SETUP LOGGING =====
 def setup_logging():
@@ -47,7 +52,14 @@ class JavaneseOCRProcessor:
         if os.path.exists(yolo_model_path):
             try:
                 self.yolo_model = YOLO(yolo_model_path)
+                # Urutan kelas model harus sama persis dengan urutan
+                # hanacaraka. Kalau bergeser, aksara hasil deteksi
+                # salah tanpa error, jadi gagal keras di sini dan
+                # jangan ditelan sebagai model gagal dimuat.
+                check_model_class_names(self.yolo_model.names)
                 logger.info(f"YOLO model loaded successfully from {yolo_model_path}")
+            except ValueError:
+                raise
             except Exception as e:
                 logger.error(f"Failed to load YOLO model: {e}")
                 self.yolo_model = None
@@ -117,8 +129,11 @@ class JavaneseOCRProcessor:
             confs = result.boxes.conf.cpu().numpy() if len(result.boxes) > 0 else np.array([])
             cls_ids = result.boxes.cls.cpu().numpy().astype(int) if len(result.boxes) > 0 else np.array([])
             
-            # Get class names from the model
+            # Get class names from the model. Periksa lagi di sini
+            # supaya result.names yang bergeser gagal keras, bukan
+            # menghasilkan aksara yang salah diam-diam.
             class_names = result.names
+            check_model_class_names(class_names)
 
             # Sort detections by x-coordinate for left-to-right reading.
             # The pure logic lives in ocr_core so it can be tested

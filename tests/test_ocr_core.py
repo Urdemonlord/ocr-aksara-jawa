@@ -7,6 +7,7 @@ from ocr_core import (
     HANACARAKA_CLASSES,
     build_detections,
     character_sequence,
+    check_model_class_names,
     translated_text,
     validate_class_names,
 )
@@ -90,3 +91,52 @@ def test_validate_rejects_duplicate_and_empty():
     problems = validate_class_names(names)
     assert any("duplikat" in p for p in problems)
     assert any("kosong" in p for p in problems)
+
+
+def test_non_integral_float_class_id_rejected():
+    with pytest.raises(TypeError):
+        build_detections([[0, 0, 10, 10]], [0.5], [7.9], NAMES)
+
+
+def test_string_class_id_rejected():
+    with pytest.raises(TypeError):
+        build_detections([[0, 0, 10, 10]], [0.5], ["7"], NAMES)
+
+
+def test_bool_class_id_rejected():
+    with pytest.raises(TypeError):
+        build_detections([[0, 0, 10, 10]], [0.5], [True], NAMES)
+
+
+def test_integral_float_class_id_accepted():
+    detections = build_detections([[0, 0, 10, 10]], [0.5], [7.0], NAMES)
+    assert detections[0]["class_id"] == 7
+    assert detections[0]["class_name"] == "ka"
+
+
+def test_check_model_names_accepts_dict_and_list():
+    assert check_model_class_names(NAMES) == HANACARAKA_CLASSES
+    assert check_model_class_names(list(HANACARAKA_CLASSES)) == HANACARAKA_CLASSES
+
+
+def test_check_model_names_rejects_shifted_order():
+    shifted = dict(NAMES)
+    shifted[0], shifted[1] = shifted[1], shifted[0]
+    with pytest.raises(ValueError, match="tidak cocok"):
+        check_model_class_names(shifted)
+
+
+def test_check_model_names_rejects_missing_and_extra_id():
+    missing = dict(NAMES)
+    del missing[19]
+    with pytest.raises(ValueError, match="hilang"):
+        check_model_class_names(missing)
+    extra = dict(NAMES)
+    extra[20] = "extra"
+    with pytest.raises(ValueError, match="di luar"):
+        check_model_class_names(extra)
+
+
+def test_check_model_names_rejects_wrong_count_list():
+    with pytest.raises(ValueError, match="tidak cocok"):
+        check_model_class_names(HANACARAKA_CLASSES[:-1])
